@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圆柱俄罗斯方块 - 岩浆逃生竞技场</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+
+        body.danger-high {
+            background: linear-gradient(135deg, #2e1a1a 0%, #3e1616 100%);
+            animation: screenPulse 2s infinite;
+        }
+
+        body.danger-critical {
+            background: linear-gradient(135deg, #3e0a0a 0%, #4e0606 100%);
+            animation: screenShake 0.5s infinite, screenPulse 1s infinite;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-2px, 1px); }
+            20% { transform: translate(2px, -1px); }
+            30% { transform: translate(-1px, 2px); }
+            40% { transform: translate(1px, -2px); }
+            50% { transform: translate(-2px, 1px); }
+            60% { transform: translate(2px, 1px); }
+            70% { transform: translate(-1px, -1px); }
+            80% { transform: translate(1px, 2px); }
+            90% { transform: translate(-1px, -2px); }
+        }
+
+        @keyframes screenPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.1); }
+        }
+
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(218, 165, 32, 0.2));
+            padding: 40px;
+            border-radius: 20px;
+            border: 3px solid rgba(255, 215, 0, 0.5);
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+            text-align: center;
+            min-width: 400px;
+        }
+
+        .login-box h1 {
+            color: #ffd700;
+            font-size: 32px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .login-box input:focus {
+            outline: none;
+            border-color: #ffed4e;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 50px rgba(255, 100, 0, 0.3);
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 250px;
+        }
+
+        .player-info {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(218, 165, 32, 0.3));
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            text-align: center;
+        }
+
+        .player-info h2 {
+            color: #ffd700;
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        .player-name {
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(218, 165, 32, 0.2));
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .leaderboard {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(218, 165, 32, 0.2));
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .leaderboard::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .leaderboard::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .leaderboard::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.5);
+            border-radius: 10px;
+        }
+
+        .leaderboard::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.7);
+        }
+
+        .leaderboard h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-size: 20px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            text-align: center;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            color: #fff;
+            border-left: 4px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .leaderboard-item:hover {
+            background: rgba(0, 0, 0, 0.6);
+            transform: translateX(5px);
+        }
+
+        .leaderboard-item.rank-1 {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .leaderboard-item.rank-2 {
+            border-left-color: #c0c0c0;
+            background: rgba(192, 192, 192, 0.2);
+        }
+
+        .leaderboard-item.rank-3 {
+            border-left-color: #cd7f32;
+            background: rgba(205, 127, 50, 0.2);
+        }
+
+        .leaderboard-item.current-player {
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        .player-rank {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .player-score {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .info-box h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+            font-size: 18px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .score, .level, .lines {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+        }
+
+
+
+        #gameCanvas {
+            border: 4px solid #ffd700;
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.6), 0 0 80px rgba(255, 69, 0, 0.4);
+            background: #000;
+        }
+
+        .defeat-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: #ff4500;
+            font-weight: bold;
+            text-shadow: 0 0 30px rgba(255, 69, 0, 1);
+            z-index: 999;
+            animation: defeatFall 2s ease-in;
+            pointer-events: none;
+            display: none;
+        }
+
+        @keyframes defeatFall {
+            0% {
+                transform: translate(-50%, -200%);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, 100%);
+                opacity: 0;
+            }
+        }
+
+        .controls {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(218, 165, 32, 0.2));
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .controls h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .controls p {
+            margin: 8px 0;
+            color: #fff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #ffd700, #daa520);
+            color: #000;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #ffed4e, #ffd700);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4500, #dc143c);
+            color: #fff;
+            margin-top: 10px;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #ff6347, #ff4500);
+            box-shadow: 0 6px 20px rgba(255, 69, 0, 0.6);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            border: 3px solid #ff4500;
+            box-shadow: 0 0 50px rgba(255, 69, 0, 0.8);
+        }
+
+        .game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #ff4500;
+            text-shadow: 0 0 20px rgba(255, 69, 0, 1);
+        }
+
+        .game-over p {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .warning {
+            color: #ff4500;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <h1>🌋 岩浆逃生竞技场 🌋</h1>
+            <p style="color: #ffd700; margin-bottom: 20px;">输入你的勇士名号</p>
+            <input type="text" id="usernameInput" placeholder="输入用户名" maxlength="15" />
+            <button class="btn" onclick="login()">进入竞技场</button>
+        </div>
+    </div>
+
+    <div class="defeat-animation" id="defeatAnimation"></div>
+
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <div class="left-panel">
+            <div class="player-info">
+                <h2>👤 当前勇士</h2>
+                <div class="player-name" id="currentPlayerName">-</div>
+            </div>
+            <div class="info-box">
+                <h3>💰 得分</h3>
+                <div class="score" id="score">0</div>
+            </div>
+            <div class="info-box">
+                <h3>⭐ 等级</h3>
+                <div class="level" id="level">1</div>
+            </div>
+            <div class="info-box">
+                <h3>🔥 消除环数</h3>
+                <div class="lines" id="lines">0</div>
+            </div>
+            <div class="info-box">
+                <h3>📏 当前高度</h3>
+                <div class="score" id="currentHeight">0</div>
+            </div>
+            <div class="controls">
+                <h3>⌨️ 操作说明</h3>
+                <p>← → 左右移动</p>
+                <p>↓ 快速下落</p>
+                <p>↑ 旋转方块</p>
+                <p>空格 暂停/继续</p>
+                <button class="btn" id="startBtn">开始游戏</button>
+                <button class="btn btn-danger" id="endBtn" style="display: none;">结束并保存</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="350" height="840"></canvas>
+        <div class="left-panel">
+            <div class="leaderboard">
+                <h3>🏆 荣耀榜 🏆</h3>
+                <div id="leaderboardList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>🌋 岩浆吞噬！</h2>
+        <p>最终得分: <span id="finalScore">0</span></p>
+        <p>消除环数: <span id="finalLines">0</span></p>
+        <p>最高高度: <span id="finalHeight">0</span></p>
+        <button class="btn" onclick="restartGame()">再战一局</button>
+        <button class="btn" onclick="location.reload()" style="margin-top: 10px;">切换勇士</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const ROWS = 24;
+        const COLS = 10;
+        const BLOCK_SIZE = 35;
+        const OFFSET_X = 0; // 游戏区域X偏移
+        const OFFSET_Y = 0; // 游戏区域Y偏移
+
+        let board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let gameRunning = false;
+        let isPaused = false;
+        let dropInterval = 1000;
+        let lastTime = 0;
+        let currentUsername = '';
+        let maxHeight = 0; // 当前游戏最高高度
+        let defeatedPlayers = new Set(); // 已击败的玩家
+        
+        // 岩浆系统
+        let lavaHeight = 0; // 0-100%
+        let lavaRiseInterval = 15000; // 15秒
+        let lastLavaRise = 0;
+        let lavaRiseAmount = 5; // 每次上升5%
+        let lavaAnimationOffset = 0; // 岩浆动画偏移
+
+        // 使用本地存储模式（GitHub Pages 不支持后端）
+        const USE_ONLINE_MODE = false;
+
+        // 登录系统
+        function login() {
+            const username = document.getElementById('usernameInput').value.trim();
+            if (username === '') {
+                alert('请输入用户名！');
+                return;
+            }
+            currentUsername = username;
+            document.getElementById('currentPlayerName').textContent = username;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            loadLeaderboard();
+            drawBoard();
+        }
+
+        // 排行榜系统
+        async function getLeaderboard() {
+            if (USE_ONLINE_MODE) {
+                try {
+                    const response = await fetch(`${API_URL}/api/leaderboard`);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch leaderboard:', error);
+                }
+                return [];
+            } else {
+                const data = localStorage.getItem('tetrisLeaderboard');
+                return data ? JSON.parse(data) : [];
+            }
+        }
+
+        async function saveToLeaderboard(username, score, lines, height) {
+            const newRecord = { 
+                username, 
+                score, 
+                lines: lines || 0, 
+                height: height || 0, 
+                date: new Date().toISOString() 
+            };
+
+            if (USE_ONLINE_MODE) {
+                try {
+                    const response = await fetch(`${API_URL}/api/leaderboard`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(newRecord)
+                    });
+                    
+                    if (response.ok) {
+                        await loadLeaderboard();
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Failed to save score:', error);
+                    alert('保存分数失败，请检查网络连接');
+                }
+            } else {
+                // 本地模式
+                let leaderboard = await getLeaderboard();
+                const existingIndex = leaderboard.findIndex(p => p.username === username);
+                
+                if (existingIndex >= 0) {
+                    if (score > leaderboard[existingIndex].score) {
+                        leaderboard[existingIndex] = newRecord;
+                    } else if (score === leaderboard[existingIndex].score && height > (leaderboard[existingIndex].height || 0)) {
+                        leaderboard[existingIndex] = newRecord;
+                    }
+                } else {
+                    leaderboard.push(newRecord);
+                }
+                
+                leaderboard.sort((a, b) => {
+                    if (b.score !== a.score) {
+                        return b.score - a.score;
+                    }
+                    return (b.height || 0) - (a.height || 0);
+                });
+                
+                leaderboard = leaderboard.slice(0, 20);
+                localStorage.setItem('tetrisLeaderboard', JSON.stringify(leaderboard));
+                await loadLeaderboard();
+            }
+        }
+
+        function loadLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const listElement = document.getElementById('leaderboardList');
+            listElement.innerHTML = '';
+            
+            if (leaderboard.length === 0) {
+                listElement.innerHTML = '<p style="color: #888; text-align: center; padding: 20px;">暂无记录<br/>成为第一个勇士！</p>';
+                return;
+            }
+            
+            leaderboard.forEach((player, index) => {
+                const item = document.createElement('div');
+                item.className = 'leaderboard-item';
+                
+                if (index === 0) item.classList.add('rank-1');
+                else if (index === 1) item.classList.add('rank-2');
+                else if (index === 2) item.classList.add('rank-3');
+                
+                if (player.username === currentUsername) {
+                    item.classList.add('current-player');
+                }
+                
+                const rankEmoji = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                
+                // 显示详细信息
+                item.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <div style="flex: 1;">
+                            <div style="margin-bottom: 5px;">
+                                <span class="player-rank">${rankEmoji}</span>
+                                <span style="font-weight: bold;">${player.username}</span>
+                            </div>
+                            <div style="font-size: 12px; color: #aaa;">
+                                高度: ${player.height || 0} | 环数: ${player.lines || 0}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="player-score">${player.score}</div>
+                            <div style="font-size: 10px; color: #888; margin-top: 2px;">
+                                ${formatDate(player.date)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                listElement.appendChild(item);
+            });
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins}分钟前`;
+            if (diffHours < 24) return `${diffHours}小时前`;
+            if (diffDays < 7) return `${diffDays}天前`;
+            
+            return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+        }
+
+        // 存档系统
+        function saveGame() {
+            const saveData = {
+                username: currentUsername,
+                board: board,
+                score: score,
+                level: level,
+                lines: lines,
+                lavaHeight: lavaHeight,
+                maxHeight: maxHeight,
+                date: new Date().toISOString()
+            };
+            localStorage.setItem(`tetrisSave_${currentUsername}`, JSON.stringify(saveData));
+        }
+
+        function loadGame() {
+            const saveData = localStorage.getItem(`tetrisSave_${currentUsername}`);
+            if (saveData) {
+                const data = JSON.parse(saveData);
+                if (confirm(`发现存档（${new Date(data.date).toLocaleString()}），是否继续？`)) {
+                    board = data.board;
+                    score = data.score;
+                    level = data.level;
+                    lines = data.lines;
+                    lavaHeight = data.lavaHeight;
+                    maxHeight = data.maxHeight;
+                    updateScore();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function clearSave() {
+            localStorage.removeItem(`tetrisSave_${currentUsername}`);
+        }
+
+        const SHAPES = [
+            [[1,1,1,1]], // I
+            [[1,1],[1,1]], // O
+            [[0,1,0],[1,1,1]], // T
+            [[1,0,0],[1,1,1]], // L
+            [[0,0,1],[1,1,1]], // J
+            [[0,1,1],[1,1,0]], // S
+            [[1,1,0],[0,1,1]]  // Z
+        ];
+
+        let currentPiece = {
+            shape: null,
+            x: 0,
+            y: 0
+        };
+
+        // 绘制增强金砖方块
+        function drawGoldBlock(x, y, isLava = false) {
+            const screenX = OFFSET_X + x * BLOCK_SIZE;
+            const screenY = OFFSET_Y + y * BLOCK_SIZE;
+            
+            if (isLava) {
+                // 岩浆效果 - 超强流动感
+                const time = Date.now() * 0.001;
+                const wave1 = Math.sin(time * 2 + x * 0.5 + y * 0.3) * 0.3;
+                const wave2 = Math.cos(time * 1.5 + x * 0.3 + y * 0.5) * 0.3;
+                const brightness = 0.5 + wave1 + wave2;
+                
+                // 多层渐变创造流动效果
+                const gradient = ctx.createLinearGradient(
+                    screenX, 
+                    screenY + lavaAnimationOffset % BLOCK_SIZE, 
+                    screenX, 
+                    screenY + BLOCK_SIZE + lavaAnimationOffset % BLOCK_SIZE
+                );
+                
+                gradient.addColorStop(0, `rgba(255, ${Math.floor(69 + brightness * 50)}, 0, 1)`);
+                gradient.addColorStop(0.25, `rgba(255, ${Math.floor(99 + brightness * 40)}, 71, 1)`);
+                gradient.addColorStop(0.5, `rgba(255, ${Math.floor(140 + brightness * 30)}, 0, 1)`);
+                gradient.addColorStop(0.75, `rgba(220, ${Math.floor(50 + brightness * 30)}, 0, 1)`);
+                gradient.addColorStop(1, `rgba(255, ${Math.floor(69 + brightness * 50)}, 0, 1)`);
+                
+                ctx.fillStyle = gradient;
+                
+                // 强烈的发光效果
+                ctx.shadowBlur = 25 + brightness * 10;
+                ctx.shadowColor = '#ff4500';
+                ctx.fillRect(screenX, screenY, BLOCK_SIZE, BLOCK_SIZE);
+                
+                // 岩浆气泡效果 - 增强
+                const bubbleCount = Math.random() > 0.7 ? 1 : 0;
+                for (let i = 0; i < bubbleCount; i++) {
+                    ctx.fillStyle = `rgba(255, 255, ${Math.floor(100 + Math.random() * 155)}, ${0.4 + Math.random() * 0.3})`;
+                    const bubbleX = screenX + Math.random() * BLOCK_SIZE;
+                    const bubbleY = screenY + Math.random() * BLOCK_SIZE;
+                    const bubbleSize = 2 + Math.random() * 4;
+                    ctx.beginPath();
+                    ctx.arc(bubbleX, bubbleY, bubbleSize, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // 岩浆表面波纹
+                if (Math.random() > 0.8) {
+                    ctx.strokeStyle = `rgba(255, 200, 0, ${0.3 + Math.random() * 0.3})`;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(screenX, screenY + BLOCK_SIZE * 0.3);
+                    ctx.quadraticCurveTo(
+                        screenX + BLOCK_SIZE * 0.5, 
+                        screenY + BLOCK_SIZE * 0.3 + Math.sin(time * 3 + x) * 3,
+                        screenX + BLOCK_SIZE, 
+                        screenY + BLOCK_SIZE * 0.3
+                    );
+                    ctx.stroke();
+                }
+                
+                ctx.shadowBlur = 0;
+            } else {
+                // 金砖基础色 - 增强质感
+                const gradient = ctx.createLinearGradient(screenX, screenY, screenX + BLOCK_SIZE, screenY + BLOCK_SIZE);
+                gradient.addColorStop(0, '#ffed4e');
+                gradient.addColorStop(0.2, '#ffd700');
+                gradient.addColorStop(0.5, '#ffed4e');
+                gradient.addColorStop(0.7, '#daa520');
+                gradient.addColorStop(1, '#b8860b');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(screenX, screenY, BLOCK_SIZE, BLOCK_SIZE);
+                
+                // 多层光泽效果
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.fillRect(screenX + 2, screenY + 2, BLOCK_SIZE * 0.5, BLOCK_SIZE * 0.3);
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fillRect(screenX + BLOCK_SIZE * 0.6, screenY + BLOCK_SIZE * 0.6, BLOCK_SIZE * 0.3, BLOCK_SIZE * 0.3);
+                
+                // 外边框
+                ctx.strokeStyle = '#8b6914';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(screenX, screenY, BLOCK_SIZE, BLOCK_SIZE);
+                
+                // 内边框
+                ctx.strokeStyle = '#daa520';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(screenX + 2, screenY + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
+                
+                // 金属纹理线条
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(screenX + 5, screenY + 5);
+                ctx.lineTo(screenX + BLOCK_SIZE - 5, screenY + 5);
+                ctx.stroke();
+            }
+        }
+
+        // 绘制增强圆柱体背景
+        function drawCylinder() {
+            // 清空画布
+            ctx.fillStyle = '#050505';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 游戏区域尺寸（填满整个画布）
+            const gameWidth = COLS * BLOCK_SIZE;
+            const gameHeight = ROWS * BLOCK_SIZE;
+            
+            // 圆柱体背景渐变 - 增强深度感
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const bgGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.max(gameWidth, gameHeight) / 2);
+            bgGradient.addColorStop(0, '#3a3a4a');
+            bgGradient.addColorStop(0.5, '#2a2a3a');
+            bgGradient.addColorStop(0.8, '#1a1a2a');
+            bgGradient.addColorStop(1, '#0a0a1a');
+            
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, gameWidth, gameHeight);
+            
+            // 圆柱体边缘高光 - 增强
+            const edgeGradient = ctx.createLinearGradient(0, 0, gameWidth, 0);
+            edgeGradient.addColorStop(0, 'rgba(100, 100, 150, 0.5)');
+            edgeGradient.addColorStop(0.5, 'rgba(100, 100, 150, 0.1)');
+            edgeGradient.addColorStop(1, 'rgba(100, 100, 150, 0.5)');
+            ctx.strokeStyle = edgeGradient;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(0, 0, gameWidth, gameHeight);
+            
+            // 绘制网格线（圆柱体纹理）- 增强
+            ctx.strokeStyle = 'rgba(100, 100, 150, 0.15)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= ROWS; i++) {
+                const y = OFFSET_Y + i * BLOCK_SIZE;
+                ctx.beginPath();
+                ctx.moveTo(OFFSET_X, y);
+                ctx.lineTo(OFFSET_X + COLS * BLOCK_SIZE, y);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= COLS; i++) {
+                const x = OFFSET_X + i * BLOCK_SIZE;
+                ctx.beginPath();
+                ctx.moveTo(x, OFFSET_Y);
+                ctx.lineTo(x, OFFSET_Y + ROWS * BLOCK_SIZE);
+                ctx.stroke();
+            }
+            
+            // 添加岩浆高度指示线和危险警告
+            const lavaRows = Math.floor((lavaHeight / 100) * ROWS);
+            if (lavaRows > 0) {
+                const lavaLineY = OFFSET_Y + (ROWS - lavaRows) * BLOCK_SIZE;
+                const time = Date.now() * 0.001;
+                
+                // 危险等级
+                const dangerLevel = lavaHeight / 100;
+                
+                // 动态虚线效果
+                const dashOffset = (time * 20) % 10;
+                ctx.setLineDash([5, 5]);
+                ctx.lineDashOffset = -dashOffset;
+                
+                // 根据危险程度改变颜色和粗细
+                if (dangerLevel > 0.8) {
+                    ctx.strokeStyle = `rgba(255, 0, 0, ${0.8 + Math.sin(time * 5) * 0.2})`;
+                    ctx.lineWidth = 3 + Math.sin(time * 8) * 1;
+                } else if (dangerLevel > 0.6) {
+                    ctx.strokeStyle = `rgba(255, 69, 0, ${0.7 + Math.sin(time * 3) * 0.2})`;
+                    ctx.lineWidth = 2.5;
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 140, 0, 0.6)';
+                    ctx.lineWidth = 2;
+                }
+                
+                ctx.beginPath();
+                ctx.moveTo(OFFSET_X, lavaLineY);
+                ctx.lineTo(OFFSET_X + COLS * BLOCK_SIZE, lavaLineY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.lineDashOffset = 0;
+                
+                // 岩浆高度百分比显示 - 增强危机感
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                
+                if (dangerLevel > 0.8) {
+                    // 极度危险 - 闪烁红色
+                    ctx.fillStyle = `rgba(255, 0, 0, ${0.8 + Math.sin(time * 10) * 0.2})`;
+                    ctx.shadowBlur = 20 + Math.sin(time * 10) * 10;
+                    ctx.shadowColor = '#ff0000';
+                    ctx.fillText(`⚠️ 危险 ${Math.floor(lavaHeight)}% ⚠️`, canvas.width / 2, lavaLineY - 10);
+                } else if (dangerLevel > 0.6) {
+                    // 警告 - 橙红色
+                    ctx.fillStyle = '#ff4500';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#ff4500';
+                    ctx.fillText(`🌋 警告 ${Math.floor(lavaHeight)}%`, canvas.width / 2, lavaLineY - 10);
+                } else {
+                    // 正常 - 橙色
+                    ctx.fillStyle = '#ff8c00';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#ff8c00';
+                    ctx.fillText(`🌋 ${Math.floor(lavaHeight)}%`, canvas.width / 2, lavaLineY - 10);
+                }
+                
+                ctx.shadowBlur = 0;
+                
+                // 岩浆表面热浪效果
+                ctx.strokeStyle = `rgba(255, 100, 0, ${0.2 + Math.sin(time * 4) * 0.1})`;
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    const waveY = lavaLineY - 5 - i * 3;
+                    for (let x = 0; x <= COLS * BLOCK_SIZE; x += 10) {
+                        const y = waveY + Math.sin(time * 3 + x * 0.1 + i) * 2;
+                        if (x === 0) {
+                            ctx.moveTo(OFFSET_X + x, y);
+                        } else {
+                            ctx.lineTo(OFFSET_X + x, y);
+                        }
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawBoard() {
+            drawCylinder();
+            
+            // 计算岩浆覆盖的行数
+            const lavaRows = Math.floor((lavaHeight / 100) * ROWS);
+            
+            // 绘制方块
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (board[y][x]) {
+                        drawGoldBlock(x, y);
+                    }
+                }
+            }
+            
+            // 绘制岩浆层
+            if (lavaRows > 0) {
+                for (let y = ROWS - lavaRows; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        if (!board[y][x]) {
+                            drawGoldBlock(x, y, true);
+                        }
+                    }
+                }
+            }
+        }
+
+        function drawPiece() {
+            const shape = currentPiece.shape;
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x]) {
+                        drawGoldBlock(currentPiece.x + x, currentPiece.y + y);
+                    }
+                }
+            }
+        }
+
+        function newPiece() {
+            const index = Math.floor(Math.random() * SHAPES.length);
+            currentPiece = {
+                shape: SHAPES[index],
+                x: Math.floor(COLS / 2) - 1,
+                y: 0
+            };
+            
+            if (collision()) {
+                gameOver('方块堆积过高！');
+            }
+        }
+
+        function collision() {
+            const shape = currentPiece.shape;
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x]) {
+                        const newX = currentPiece.x + x;
+                        const newY = currentPiece.y + y;
+                        
+                        // 检查左右边界
+                        if (newX < 0 || newX >= COLS) {
+                            return true;
+                        }
+                        // 检查底部边界
+                        if (newY >= ROWS) {
+                            return true;
+                        }
+                        // 检查是否与已有方块碰撞
+                        if (newY >= 0 && newY < ROWS && board[newY][newX]) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function merge() {
+            const shape = currentPiece.shape;
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x]) {
+                        const boardY = currentPiece.y + y;
+                        const boardX = currentPiece.x + x;
+                        // 确保在边界内才合并
+                        if (boardY >= 0 && boardY < ROWS && boardX >= 0 && boardX < COLS) {
+                            board[boardY][boardX] = 1; // 统一为金砖
+                        }
+                    }
+                }
+            }
+        }
+
+        function rotate() {
+            const shape = currentPiece.shape;
+            const newShape = shape[0].map((_, i) => shape.map(row => row[i]).reverse());
+            const previousShape = currentPiece.shape;
+            currentPiece.shape = newShape;
+            
+            if (collision()) {
+                currentPiece.shape = previousShape;
+            }
+        }
+
+        function moveDown() {
+            currentPiece.y++;
+            if (collision()) {
+                currentPiece.y--;
+                merge();
+                clearLines();
+                newPiece();
+            }
+        }
+
+        function moveLeft() {
+            currentPiece.x--;
+            if (collision()) {
+                currentPiece.x++;
+            }
+        }
+
+        function moveRight() {
+            currentPiece.x++;
+            if (collision()) {
+                currentPiece.x--;
+            }
+        }
+
+        function clearLines() {
+            let linesCleared = 0;
+            for (let y = ROWS - 1; y >= 0; y--) {
+                if (board[y].every(cell => cell !== 0)) {
+                    board.splice(y, 1);
+                    board.unshift(Array(COLS).fill(0));
+                    linesCleared++;
+                    y++;
+                }
+            }
+            
+            if (linesCleared > 0) {
+                lines += linesCleared;
+                score += linesCleared * 100 * level;
+                level = Math.floor(lines / 10) + 1;
+                dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+                
+                // 消除一行，岩浆下降
+                lavaHeight = Math.max(0, lavaHeight - linesCleared * 8);
+                updateDangerLevel(); // 更新危险等级
+                
+                // 更新最高高度
+                updateMaxHeight();
+                updateScore();
+                saveGame(); // 自动存档
+            }
+        }
+        
+        // 更新最高高度并检查是否超越其他玩家
+        function updateMaxHeight() {
+            // 计算当前高度（从底部算起的最高方块位置）
+            let currentHeight = 0;
+            for (let y = 0; y < ROWS; y++) {
+                if (board[y].some(cell => cell !== 0)) {
+                    currentHeight = ROWS - y;
+                    break;
+                }
+            }
+            
+            if (currentHeight > maxHeight) {
+                maxHeight = currentHeight;
+                checkDefeatOtherPlayers(maxHeight);
+            }
+            
+            document.getElementById('currentHeight').textContent = maxHeight;
+        }
+        
+        // 检查是否超越其他玩家的历史最高高度
+        function checkDefeatOtherPlayers(currentHeight) {
+            const leaderboard = getLeaderboard();
+            
+            for (const player of leaderboard) {
+                if (player.username !== currentUsername && 
+                    player.height <= currentHeight && 
+                    !defeatedPlayers.has(player.username)) {
+                    
+                    defeatedPlayers.add(player.username);
+                    showDefeatAnimation(player.username);
+                    break; // 一次只显示一个
+                }
+            }
+        }
+        
+        // 显示击败动画
+        function showDefeatAnimation(defeatedUsername) {
+            const animElement = document.getElementById('defeatAnimation');
+            animElement.textContent = `${defeatedUsername} 被岩浆吞噬！`;
+            animElement.style.display = 'block';
+            
+            setTimeout(() => {
+                animElement.style.display = 'none';
+            }, 2000);
+        }
+        
+        // 岩浆上升
+        function riseLava() {
+            if (!gameRunning || isPaused) return;
+            
+            lavaHeight = Math.min(100, lavaHeight + lavaRiseAmount);
+            
+            // 更新危险等级视觉效果
+            updateDangerLevel();
+            
+            // 岩浆到顶，游戏结束
+            if (lavaHeight >= 100) {
+                gameOver('岩浆吞噬了一切！');
+                return;
+            }
+            
+            // 检查岩浆是否接触到方块
+            const lavaRows = Math.floor((lavaHeight / 100) * ROWS);
+            for (let y = ROWS - lavaRows; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (board[y][x]) {
+                        // 岩浆接触到方块，加速游戏难度
+                        lavaRiseAmount = Math.min(8, lavaRiseAmount + 0.5);
+                    }
+                }
+            }
+            
+            // 根据等级调整岩浆上升速度
+            lavaRiseInterval = Math.max(5000, 15000 - (level - 1) * 1000);
+        }
+
+        // 更新危险等级视觉效果
+        function updateDangerLevel() {
+            const body = document.body;
+            
+            if (lavaHeight >= 85) {
+                body.className = 'danger-critical';
+            } else if (lavaHeight >= 65) {
+                body.className = 'danger-high';
+            } else {
+                body.className = '';
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('lines').textContent = lines;
+        }
+
+        function gameOver(reason = '游戏结束') {
+            gameRunning = false;
+            document.body.className = ''; // 重置危险等级
+            saveToLeaderboard(currentUsername, score, lines, maxHeight);
+            clearSave(); // 清除存档
+            
+            document.getElementById('gameOver').querySelector('h2').textContent = '🌋 ' + reason;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLines').textContent = lines;
+            document.getElementById('finalHeight').textContent = maxHeight;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('startBtn').textContent = '开始游戏';
+            document.getElementById('endBtn').style.display = 'none';
+        }
+
+        function endGameManually() {
+            if (!gameRunning) return;
+            
+            if (confirm('确定要结束游戏并保存记录吗？')) {
+                gameOver('主动结束游戏');
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.body.className = ''; // 重置危险等级
+            board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+            score = 0;
+            level = 1;
+            lines = 0;
+            dropInterval = 1000;
+            isPaused = false;
+            lavaHeight = 0;
+            lavaRiseAmount = 5;
+            lavaRiseInterval = 15000;
+            maxHeight = 0;
+            lavaAnimationOffset = 0;
+            defeatedPlayers.clear();
+            updateScore();
+            gameRunning = true;
+            newPiece();
+            lastTime = performance.now();
+            lastLavaRise = performance.now();
+            requestAnimationFrame(gameLoop);
+            document.getElementById('startBtn').textContent = '游戏进行中';
+            document.getElementById('endBtn').style.display = 'block';
+        }
+
+        function gameLoop(time = 0) {
+            if (!gameRunning) return;
+            
+            if (!isPaused) {
+                const deltaTime = time - lastTime;
+                
+                if (deltaTime > dropInterval) {
+                    moveDown();
+                    lastTime = time;
+                }
+                
+                // 岩浆上升逻辑
+                if (time - lastLavaRise > lavaRiseInterval) {
+                    riseLava();
+                    lastLavaRise = time;
+                }
+                
+                // 更新岩浆动画
+                lavaAnimationOffset += 0.5;
+                if (lavaAnimationOffset > BLOCK_SIZE) {
+                    lavaAnimationOffset = 0;
+                }
+                
+                drawBoard();
+                drawPiece();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            if (e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                isPaused = !isPaused;
+                if (!isPaused) {
+                    lastTime = performance.now();
+                    lastLavaRise = performance.now();
+                }
+                return;
+            }
+            
+            if (isPaused) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    moveRight();
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    moveDown();
+                    break;
+                case 'ArrowUp':
+                    e.preventDefault();
+                    rotate();
+                    break;
+            }
+            
+            if (!isPaused) {
+                drawBoard();
+                drawPiece();
+            }
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (!gameRunning) {
+                document.body.className = ''; // 重置危险等级
+                
+                // 尝试加载存档
+                if (!loadGame()) {
+                    board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+                    score = 0;
+                    level = 1;
+                    lines = 0;
+                    lavaHeight = 0;
+                    maxHeight = 0;
+                }
+                
+                dropInterval = 1000;
+                isPaused = false;
+                lavaRiseAmount = 5;
+                lavaRiseInterval = 15000;
+                lavaAnimationOffset = 0;
+                defeatedPlayers.clear();
+                updateScore();
+                updateDangerLevel(); // 更新危险等级
+                gameRunning = true;
+                newPiece();
+                lastTime = performance.now();
+                lastLavaRise = performance.now();
+                requestAnimationFrame(gameLoop);
+                document.getElementById('startBtn').textContent = '游戏进行中';
+                document.getElementById('endBtn').style.display = 'block';
+                document.getElementById('gameOver').style.display = 'none';
+            }
+        });
+
+        // 结束游戏按钮
+        document.getElementById('endBtn').addEventListener('click', endGameManually);
+
+        // 允许回车键登录
+        document.getElementById('usernameInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>

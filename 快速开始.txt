@@ -1,0 +1,42 @@
+🚀 快速部署到 GitHub Pages
+
+=== 最简单的方法（5分钟搞定）===
+
+1. 登录 GitHub (https://github.com)
+
+2. 创建新仓库
+   - 点击右上角 + 号 → New repository
+   - 名字：tetris-lava-escape
+   - 选择 Public（公开）
+   - 点击 Create repository
+
+3. 上传文件
+   - 点击 "uploading an existing file"
+   - 拖拽这些文件进去：
+     ✓ tetris.html
+     ✓ index.html
+     ✓ README.md
+   - 点击 Commit changes
+
+4. 启用 GitHub Pages
+   - 点击 Settings（设置）
+   - 左侧菜单找到 Pages
+   - Source 选择：main 分支，/ (root) 文件夹
+   - 点击 Save
+
+5. 等待 2-5 分钟，访问：
+   https://你的用户名.github.io/tetris-lava-escape/
+
+6. 把链接分享给朋友！
+
+=== 注意事项 ===
+
+• 每个玩家的排行榜数据保存在各自的浏览器中
+• 如果想看到朋友的分数，需要在同一台电脑上玩
+• 或者大家截图分享分数
+
+=== 需要帮助？===
+
+查看详细说明：DEPLOY.md
+
+祝你游戏愉快！🎮🔥
