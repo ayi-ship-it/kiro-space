@@ -144,12 +144,13 @@
         }
 
         .leaderboard {
-            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(218, 165, 32, 0.2));
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.25), rgba(218, 165, 32, 0.25));
             padding: 20px;
             border-radius: 10px;
-            border: 2px solid rgba(255, 215, 0, 0.3);
+            border: 3px solid rgba(255, 215, 0, 0.5);
             max-height: 600px;
             overflow-y: auto;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
         }
 
         .leaderboard::-webkit-scrollbar {
@@ -173,9 +174,16 @@
         .leaderboard h3 {
             color: #ffd700;
             margin-bottom: 15px;
-            font-size: 20px;
-            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            font-size: 22px;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
             text-align: center;
+            animation: titleGlow 2s infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+            50% { text-shadow: 0 0 25px rgba(255, 215, 0, 1), 0 0 35px rgba(255, 215, 0, 0.6); }
         }
 
         .leaderboard-item {
@@ -197,22 +205,32 @@
 
         .leaderboard-item.rank-1 {
             border-left-color: #ffd700;
-            background: rgba(255, 215, 0, 0.2);
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.3), rgba(255, 215, 0, 0.1));
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            font-size: 16px;
         }
 
         .leaderboard-item.rank-2 {
             border-left-color: #c0c0c0;
-            background: rgba(192, 192, 192, 0.2);
+            background: linear-gradient(90deg, rgba(192, 192, 192, 0.3), rgba(192, 192, 192, 0.1));
+            box-shadow: 0 0 10px rgba(192, 192, 192, 0.3);
         }
 
         .leaderboard-item.rank-3 {
             border-left-color: #cd7f32;
-            background: rgba(205, 127, 50, 0.2);
+            background: linear-gradient(90deg, rgba(205, 127, 50, 0.3), rgba(205, 127, 50, 0.1));
+            box-shadow: 0 0 10px rgba(205, 127, 50, 0.3);
         }
 
         .leaderboard-item.current-player {
             border: 2px solid #00ff00;
-            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
+            animation: currentPlayerPulse 2s infinite;
+        }
+
+        @keyframes currentPlayerPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 0, 0.6); }
+            50% { box-shadow: 0 0 30px rgba(0, 255, 0, 0.9); }
         }
 
         .player-rank {
@@ -223,6 +241,8 @@
         .player-score {
             color: #ffd700;
             font-weight: bold;
+            font-size: 18px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
         }
 
         .info-box h3 {
@@ -412,7 +432,7 @@
                 <button class="btn btn-danger" id="endBtn" style="display: none;">结束并保存</button>
             </div>
         </div>
-        <canvas id="gameCanvas" width="350" height="840"></canvas>
+        <canvas id="gameCanvas" width="350" height="630"></canvas>
         <div class="left-panel">
             <div class="leaderboard">
                 <h3>🏆 荣耀榜 🏆</h3>
@@ -433,7 +453,7 @@
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
-        const ROWS = 24;
+        const ROWS = 18; // 减少行数，加快节奏
         const COLS = 10;
         const BLOCK_SIZE = 35;
         const OFFSET_X = 0; // 游戏区域X偏移
@@ -445,7 +465,7 @@
         let lines = 0;
         let gameRunning = false;
         let isPaused = false;
-        let dropInterval = 1000;
+        let dropInterval = 600; // 加快方块下落速度（从1000ms改为600ms）
         let lastTime = 0;
         let currentUsername = '';
         let maxHeight = 0; // 当前游戏最高高度
@@ -453,9 +473,9 @@
         
         // 岩浆系统
         let lavaHeight = 0; // 0-100%
-        let lavaRiseInterval = 15000; // 15秒
+        let lavaRiseInterval = 10000; // 加快岩浆上升（从15秒改为10秒）
         let lastLavaRise = 0;
-        let lavaRiseAmount = 5; // 每次上升5%
+        let lavaRiseAmount = 6; // 增加每次上升量（从5%改为6%）
         let lavaAnimationOffset = 0; // 岩浆动画偏移
 
         // 使用本地存储模式（GitHub Pages 不支持后端）
@@ -1037,7 +1057,7 @@
                 lines += linesCleared;
                 score += linesCleared * 100 * level;
                 level = Math.floor(lines / 10) + 1;
-                dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+                dropInterval = Math.max(100, 600 - (level - 1) * 80); // 加快速度递增
                 
                 // 消除一行，岩浆下降
                 lavaHeight = Math.max(0, lavaHeight - linesCleared * 8);
@@ -1122,8 +1142,8 @@
                 }
             }
             
-            // 根据等级调整岩浆上升速度
-            lavaRiseInterval = Math.max(5000, 15000 - (level - 1) * 1000);
+            // 根据等级调整岩浆上升速度（更快）
+            lavaRiseInterval = Math.max(4000, 10000 - (level - 1) * 800);
         }
 
         // 更新危险等级视觉效果
@@ -1175,11 +1195,11 @@
             score = 0;
             level = 1;
             lines = 0;
-            dropInterval = 1000;
+            dropInterval = 600; // 使用新的初始速度
             isPaused = false;
             lavaHeight = 0;
-            lavaRiseAmount = 5;
-            lavaRiseInterval = 15000;
+            lavaRiseAmount = 6; // 使用新的上升量
+            lavaRiseInterval = 10000; // 使用新的上升间隔
             maxHeight = 0;
             lavaAnimationOffset = 0;
             defeatedPlayers.clear();
@@ -1277,10 +1297,10 @@
                     maxHeight = 0;
                 }
                 
-                dropInterval = 1000;
+                dropInterval = 600; // 使用新的初始速度
                 isPaused = false;
-                lavaRiseAmount = 5;
-                lavaRiseInterval = 15000;
+                lavaRiseAmount = 6; // 使用新的上升量
+                lavaRiseInterval = 10000; // 使用新的上升间隔
                 lavaAnimationOffset = 0;
                 defeatedPlayers.clear();
                 updateScore();
